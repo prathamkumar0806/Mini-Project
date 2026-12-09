@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Support Tickets — GramSetu{% endblock %}
+{% block content %}
+<section class="page-heading"><span class="eyebrow">{% if is_admin %}Coordinator workspace{% else %}Support{% endif %}</span><h1>{% if is_admin %}Support ticket queue{% else %}Support tickets{% endif %}</h1><p>{% if is_admin %}Review student requests and send clear next steps.{% else %}Send a site or account question to the GramSetu team and return here to see replies.{% endif %}</p></section>
+{% if not is_admin %}<section class="card ticket-compose"><h2>New support request</h2><form method="post" class="stack-form">{{ csrf_input }}<label>Subject<input name="subject" maxlength="120" required></label><label>What do you need help with?<textarea name="body" rows="4" minlength="15" maxlength="2000" required></textarea></label><button class="btn btn-primary" type="submit">Send support request</button></form></section>{% endif %}
+<section class="ticket-list">{% for ticket in tickets %}
+  <article class="card ticket-card"><div class="ticket-head"><div><span class="status-badge">{{ ticket.status }}</span><h2>{{ ticket.subject }}</h2></div><small>{{ ticket.created_at }}{% if is_admin %} · {{ ticket.full_name }} · {{ ticket.email }}{% endif %}</small></div>
+    <p class="ticket-body">{{ ticket.body }}</p>
+    {% if ticket.admin_reply %}<div class="ticket-reply"><strong>GramSetu team replied</strong><p>{{ ticket.admin_reply }}</p></div>{% endif %}
+    {% if is_admin and ticket.status != 'Closed' %}<div class="ticket-admin-actions"><form method="post" action="{{ url_for('ticket_reply',ticket_id=ticket.id) }}">{{ csrf_input }}<label>Reply<textarea name="admin_reply" rows="2" maxlength="2000" required>{{ ticket.admin_reply }}</textarea></label><button class="btn btn-primary btn-sm" type="submit">Save reply</button></form><form method="post" action="{{ url_for('ticket_close',ticket_id=ticket.id) }}">{{ csrf_input }}<button class="btn btn-outline btn-sm" type="submit">Close ticket</button></form></div>{% endif %}
+  </article>
+{% else %}<div class="card empty-state">There are no support tickets to show.</div>{% endfor %}</section>
+{% endblock %}

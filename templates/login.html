@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Portal Login — GramSetu{% endblock %}
+{% block content %}
+<div class="auth-layout"><div class="auth-image"><img src="{{ url_for('static',filename='images/community_learning.webp') }}" alt="Two learners share a laptop while studying together" width="1083" height="1400"><div><img src="{{ url_for('static',filename='images/logo-light.svg') }}" alt="GramSetu" width="180" height="48"><p>Learning, guidance and opportunity—closer to home.</p></div></div><section class="card auth-card">
+  <a class="auth-logo" href="{{ url_for('landing') }}"><img src="{{ url_for('static',filename='images/logo.svg') }}" alt="GramSetu" width="172" height="44"></a>
+  <span class="eyebrow">Welcome back</span><h1>Sign in to GramSetu</h1>
+  <p class="page-lead">Students can open their career plan. Mentors and coordinators use the same secure sign-in.</p>
+  <div class="role-selector" aria-label="Choose your workspace"><a class="role-choice {% if (portal or 'student') == 'student' %}is-selected{% endif %}" href="{{ url_for('login', portal='student') }}"><span>01</span><strong>Student</strong><small>Career plan</small></a><a class="role-choice {% if portal == 'mentor' %}is-selected{% endif %}" href="{{ url_for('login', portal='mentor') }}"><span>02</span><strong>Mentor</strong><small>Student support</small></a><a class="role-choice {% if portal == 'admin' %}is-selected{% endif %}" href="{{ url_for('login', portal='admin') }}"><span>03</span><strong>Admin</strong><small>Platform tools</small></a></div>
+  <form method="post" action="{{ url_for('login', portal=portal, next=request.args.get('next','')) if portal else url_for('login', next=request.args.get('next','')) }}" class="stack-form">{{ csrf_input }}
+    <label>Email address<input type="email" name="email" value="{{ email_prefill }}" autocomplete="username" required></label>
+    <label>Password<span class="password-field"><input type="password" name="password" autocomplete="current-password" required><button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false">Show</button></span></label>
+    <button class="btn btn-primary" type="submit">Continue to my workspace</button>
+  </form>
+  <p class="auth-footnote">New student? <a href="{{ url_for('register') }}">Create a free account</a></p>
+  <p class="staff-link">Mentor or Admin? <a href="#staff-demo" onclick="document.getElementById('staff-demo').open=true">Open staff sign-in</a></p>
+  {% if demo_accounts %}<details class="demo-details" id="staff-demo"><summary>Demo access for review only</summary>
+    <p class="field-hint">These are sample accounts for local demonstration. Do not use them for real services.</p>
+    <div class="demo-cred-list">{% for acct in demo_accounts %}
+      <div class="demo-cred-card"><div class="demo-cred-meta"><strong>{{ acct.role }} · {{ acct.name }}</strong><span>{{ acct.note }}</span><code>{{ acct.email }} / {{ acct.password }}</code></div><button type="button" class="btn btn-outline btn-sm" onclick="fillDemoLogin('{{ acct.email }}','{{ acct.password }}')">Fill</button></div>
+    {% endfor %}</div>
+  </details>{% endif %}
+</section></div>
+{% endblock %}
+{% block scripts %}<script>function fillDemoLogin(email,password){document.querySelector('[name=email]').value=email;document.querySelector('[name=password]').value=password;document.querySelector('[name=password]').focus();}document.querySelector('.password-toggle').addEventListener('click',function(){var input=this.previousElementSibling;var shown=input.type==='password';input.type=shown?'text':'password';this.textContent=shown?'Hide':'Show';this.setAttribute('aria-label',shown?'Hide password':'Show password');this.setAttribute('aria-pressed',String(shown));});</script>{% endblock %}

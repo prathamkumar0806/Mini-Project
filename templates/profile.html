@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Profile & Settings — GramSetu{% endblock %}
+{% block content %}
+<section class="page-heading"><span class="eyebrow">Your account</span><h1>Profile &amp; Settings</h1><p>Keep your learning and access details up to date so your plan fits your circumstances.</p></section>
+<section class="card profile-card">
+  <form method="post" enctype="multipart/form-data" class="stack-form">{{ csrf_input }}
+    <div class="profile-photo-wrap">
+      <div class="profile-avatar"><span class="initials-badge" aria-label="Profile initials">{{ profile.full_name[:1]|upper }}</span>
+      {% if profile.profile_photo_path %}<img class="profile-photo" id="profile-photo-preview" src="{{ url_for('static', filename=profile.profile_photo_path) }}" alt="Your profile photo" width="96" height="96" loading="lazy" onerror="this.hidden=true">{% else %}<img class="profile-photo" id="profile-photo-preview" alt="Selected profile preview" width="96" height="96" hidden>{% endif %}</div>
+      <label>Profile photo <input id="profile-photo-input" type="file" name="profile_photo" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG, or WebP · maximum 2 MB. Images are resized and re-encoded when saved.</small></label>
+    </div>
+    <div class="form-grid">
+      <label>Full name<input name="full_name" value="{{ profile.full_name }}" maxlength="80" required></label>
+      <label>Age {% if profile.role == 'Student' %}(13–22){% else %}(optional){% endif %}<input type="number" name="age" min="13" max="22" value="{{ profile.age or '' }}" {% if profile.role == 'Student' %}required{% endif %}></label>
+      <label>Class or learning band<select name="class_band" {% if profile.role == 'Student' %}required{% endif %}><option value="">Choose one</option>{% for band in class_bands %}<option {% if profile.class_band == band %}selected{% endif %}>{{ band }}</option>{% endfor %}</select></label>
+      <label>Preferred language<input name="preferred_language" value="{{ profile.preferred_language }}" maxlength="80" placeholder="For example, Hindi or Kannada and English"></label>
+      <label>Village or town<input name="village_town" value="{{ profile.village_town }}" maxlength="100"></label>
+      <label>District or town area<input name="district" value="{{ profile.district }}" maxlength="100"></label>
+      <label>Device access<select name="device_type">{% for item in device_types %}<option {% if (profile.device_type or profile.device_access) == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+      <label>Internet reliability<select name="internet_reliability">{% for item in internet_tiers %}<option {% if (profile.internet_reliability or profile.internet_tier) == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+      <label>Travel comfort<select name="travel_comfort">{% for item in travel_options %}<option {% if profile.travel_comfort == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+    </div>
+    <details class="password-change"><summary>Change password</summary><div class="form-grid"><label>Current password<input type="password" name="current_password" autocomplete="current-password"></label><label>New password (8+ characters)<input type="password" name="new_password" minlength="8" autocomplete="new-password"></label><label>Confirm new password<input type="password" name="confirm_new_password" minlength="8" autocomplete="new-password"></label></div></details>
+    <button class="btn btn-primary" type="submit">Save profile</button>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}<script>document.getElementById('profile-photo-input').addEventListener('change',function(){var file=this.files&&this.files[0],preview=document.getElementById('profile-photo-preview');if(!file)return;if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>2097152){this.value='';return;}preview.src=URL.createObjectURL(file);preview.hidden=false;});</script>{% endblock %}

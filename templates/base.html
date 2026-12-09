@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}GramSetu — Skills, guidance and opportunity{% endblock %}</title>
+  <meta name="theme-color" content="#0F172A">
+  <meta name="description" content="Discover your strengths, explore career pathways and connect with community mentors through GramSetu.">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/plus-jakarta-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <button class="drawer-toggle" id="drawer-toggle" type="button" aria-expanded="false" aria-controls="site-drawer" aria-label="Open menu"><span></span><span></span><span></span></button>
+      <a class="brand-link" href="{{ url_for('landing') }}"><img src="{{ url_for('static', filename='images/logo.svg') }}" alt="GramSetu" width="172" height="44"></a>
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="{{ url_for('landing') }}">Home</a>
+        {% if not current_user %}<a href="{{ url_for('landing') }}#pathways">Career pathways</a><a href="{{ url_for('landing') }}#how-it-works">How it works</a><a href="{{ url_for('help_center') }}">Help</a>{% endif %}
+        {% if current_user %}
+          {% if current_user.role == 'Student' %}
+            <a href="{{ url_for('student_dashboard') }}">My learning space</a><a href="{{ url_for('student_academy') }}">Skill Academy</a><a href="{{ url_for('student_assistant') }}">Ask AI</a>
+            <a href="{{ url_for('profile') }}">Profile &amp; Settings</a>
+          {% elif current_user.role == 'Mentor' %}
+            <a href="{{ url_for('mentor_dashboard') }}">My Students</a><a href="{{ url_for('profile') }}">Profile</a>
+          {% else %}
+            <a href="{{ url_for('admin_dashboard') }}">Platform Overview</a><a href="{{ url_for('profile') }}">Settings</a>
+          {% endif %}
+        {% else %}
+          <a href="{{ url_for('login') }}">Portal Login</a><a href="{{ url_for('register') }}">Register</a>
+        {% endif %}
+      </nav>
+      {% if current_user %}
+        <div class="nav-user-area"><details class="notification-menu"><summary aria-label="Notifications, {{ unread_notifications }} unread"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>{{ unread_notifications }}</b></summary><div class="notification-popover"><strong>Updates</strong>{% if notifications %}{% for item in notifications %}<form method="post" action="{{ url_for('notification_read',notification_id=item.id) }}">{{ csrf_input }}<button type="submit" class="notification-item {% if not item.is_read %}is-unread{% endif %}"><b>{{ item.title }}</b><span>{{ item.body }}</span></button></form>{% endfor %}{% else %}<p class="notification-empty">You’re all caught up.</p>{% endif %}</div></details><span class="user-pill">{% if current_user.profile_photo_path %}<img class="nav-avatar" src="{{ url_for('static',filename=current_user.profile_photo_path) }}" alt="" width="30" height="30">{% else %}<span class="nav-avatar nav-avatar-initials" aria-hidden="true">{{ current_user.full_name[:1]|upper }}</span>{% endif %}{{ current_user.full_name }} <span class="role-tag">{{ current_user.role }}</span></span><form method="post" action="{{ url_for('logout') }}">{{ csrf_input }}<button class="btn btn-outline btn-sm" type="submit">Sign out</button></form></div>
+      {% else %}<a class="btn btn-primary btn-sm nav-register" href="{{ url_for('register') }}">Start free</a>{% endif %}
+    </div>
+  </header>
+
+  <button class="drawer-backdrop" id="drawer-backdrop" type="button" aria-label="Close menu" hidden></button>
+  <aside class="site-drawer" id="site-drawer" aria-label="Main menu" aria-hidden="true" inert>
+    <div class="drawer-head"><a class="brand-link" href="{{ url_for('landing') }}"><span class="brand-mark">G</span><strong>GramSetu</strong></a><button type="button" class="drawer-close" aria-label="Close menu">×</button></div>
+    <nav class="drawer-links">
+      {% if current_user and current_user.role == 'Student' %}
+        <a href="{{ url_for('student_dashboard') }}">My Career Plan</a><a href="{{ url_for('student_assessment') }}">Career Assessment</a><a href="{{ url_for('student_academy') }}">Skill Academy</a><a href="{{ url_for('student_assistant') }}">AI Career Guide</a><a href="{{ url_for('student_accessibility_simulator') }}">Access simulator</a><a href="{{ url_for('student_careers') }}">Explore Careers &amp; Challenges</a><a href="{{ url_for('student_resources') }}">Learning Resources</a><a href="{{ url_for('student_portfolio') }}">My Portfolio</a><a href="{{ url_for('student_dashboard') }}#doubts">Mentor Messages</a><a href="{{ url_for('student_onboarding') }}">Learning profile</a><a href="{{ url_for('profile') }}">Profile &amp; Settings</a><a href="{{ url_for('help_center') }}">Help Center</a><a href="{{ url_for('tickets') }}">Support Tickets</a>
+      {% elif current_user and current_user.role == 'Mentor' %}
+        <a href="{{ url_for('mentor_dashboard') }}">My Students</a><a href="{{ url_for('mentor_dashboard') }}#checkins">Student Activity &amp; Check-Ins</a><a href="{{ url_for('mentor_dashboard') }}#doubts">Doubts Inbox</a><a href="{{ url_for('profile') }}">Profile &amp; Settings</a><a href="{{ url_for('help_center') }}">Help Center</a>
+      {% elif current_user and current_user.role == 'Admin' %}
+        <a href="{{ url_for('admin_dashboard') }}">Platform Overview</a><a href="{{ url_for('admin_dashboard') }}#roster">Students &amp; Mentors</a><a href="{{ url_for('admin_pathways') }}">Pathways &amp; Courses</a><a href="{{ url_for('tickets') }}">Support Tickets</a><a href="{{ url_for('profile') }}">Settings</a><a href="{{ url_for('help_center') }}">Help Center</a>
+      {% else %}
+        <a href="{{ url_for('landing') }}">Home</a><a href="{{ url_for('login',portal='student') }}">Student Login</a><a href="{{ url_for('login',portal='mentor') }}">Mentor Login</a><a href="{{ url_for('login',portal='admin') }}">Admin Login</a><a href="{{ url_for('mentor_apply') }}">Apply to mentor</a><a href="{{ url_for('register') }}">Start Free Assessment</a><a href="{{ url_for('help_center') }}">Help Center</a>
+      {% endif %}
+      {% if current_user %}<form method="post" action="{{ url_for('logout') }}">{{ csrf_input }}<button class="drawer-signout" type="submit">Sign out</button></form>{% endif %}
+    </nav>
+  </aside>
+
+  <main class="page-main"><div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flash-stack" role="status" aria-live="polite">{% for category,message in messages %}<div class="flash-banner flash-{{ category }}"><span>{{ message }}</span><button type="button" class="flash-close" aria-label="Dismiss" onclick="this.parentElement.remove()">×</button></div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div></main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div><a class="footer-logo" href="{{ url_for('landing') }}"><img src="{{ url_for('static', filename='images/logo.svg') }}" alt="GramSetu" width="172" height="44"></a><p>Local guidance for learning, livelihoods, and the next step.</p></div>
+      <div><strong>Explore</strong><a href="{{ url_for('help_center') }}">Help Center</a><a href="{{ url_for('register') }}">Student registration</a><a href="{{ url_for('login') }}">Portal login</a></div>
+      <div id="location"><strong>Help &amp; support</strong><p>Find guidance in the Help Center or open a support ticket from your account.</p><a href="{{ url_for('help_center') }}">Visit Help Center →</a>{% if current_user %}<a href="{{ url_for('tickets') }}">Support tickets →</a>{% endif %}</div>
+    </div>
+    <div class="container footer-legal">© {{ current_year }} GramSetu · All rights reserved · <a href="{{ url_for('help_center') }}#privacy">Privacy</a> · <a href="{{ url_for('help_center') }}#terms">Terms</a></div>
+  </footer>
+  {% block scripts %}{% endblock %}
+  <script>
+  (function(){
+    var toggle=document.getElementById('drawer-toggle'),drawer=document.getElementById('site-drawer'),backdrop=document.getElementById('drawer-backdrop'),close=drawer.querySelector('.drawer-close');
+    var focusable='a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])';
+    var previousFocus=null;
+    function shut(){toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open menu');drawer.setAttribute('aria-hidden','true');drawer.inert=true;drawer.classList.remove('is-open');backdrop.hidden=true;document.body.classList.remove('drawer-active');if(previousFocus&&previousFocus.focus)previousFocus.focus();}
+    function show(){previousFocus=document.activeElement;toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','Close menu');drawer.setAttribute('aria-hidden','false');drawer.inert=false;backdrop.hidden=false;drawer.classList.add('is-open');document.body.classList.add('drawer-active');close.focus();}
+    toggle.addEventListener('click',function(){toggle.getAttribute('aria-expanded')==='true'?shut():show();});
+    close.addEventListener('click',shut);backdrop.addEventListener('click',shut);
+    drawer.querySelectorAll('a[href*="#"]').forEach(function(link){link.addEventListener('click',shut);});
+    document.addEventListener('keydown',function(event){if(toggle.getAttribute('aria-expanded')!=='true')return;if(event.key==='Escape'){shut();return;}if(event.key==='Tab'){var items=Array.from(drawer.querySelectorAll(focusable));var first=items[0],last=items[items.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}});
+  })();
+  </script>
+  <script>
+  if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var revealObserver=new IntersectionObserver(function(entries,observer){entries.forEach(function(entry){if(entry.isIntersecting){entry.target.classList.add('is-visible');observer.unobserve(entry.target);}});},{threshold:.12});
+    document.querySelectorAll('main .card,main .value-grid article,main .sample-career-card,main .editorial-section,main .pathway-tile').forEach(function(element){element.classList.add('reveal');revealObserver.observe(element);});
+  }
+  </script>
+</body>
+</html>

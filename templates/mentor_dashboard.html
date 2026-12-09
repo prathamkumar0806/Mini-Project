@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+
+{% block title %}Mentor Portal — GramSetu Mentoring{% endblock %}
+
+{% block content %}
+<div class="page-header" id="checkins">
+  <div>
+    <span class="eyebrow">Community Mentor Portal</span>
+    <h1>Mentor Workspace &mdash; {{ current_user.full_name }}</h1>
+    <p class="page-lead">
+      {{ current_user.specialization or 'Community Mentor' }} &bull; {{ current_user.village_town }}
+      {% if current_user.preferred_language %} &bull; Languages: {{ current_user.preferred_language }}{% endif %}
+    </p>
+  </div>
+</div>
+
+<section class="kpi-grid" aria-label="Mentor Cohort Metrics">
+  <div class="kpi-card">
+    <div class="kpi-label">Assigned Students</div>
+    <div class="kpi-value">{{ total_mentees }}</div>
+    <div class="kpi-note">Sorted by priority (Open Doubt / Stalled first)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Open Doubts / Blockers</div>
+    <div class="kpi-value">{{ open_doubts_count }}</div>
+    <div class="kpi-note">Awaiting your mentor response</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Sessions Logged</div>
+    <div class="kpi-value">{{ total_sessions }}</div>
+    <div class="kpi-note">{{ completed_reviews }} marked Assessment Complete</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Top Cohort Pathway</div>
+    <div class="kpi-value text-sm">{{ top_cohort_pathway }}</div>
+    <div class="kpi-note">Primary track across mentees</div>
+  </div>
+</section>
+
+<h2 id="doubts" class="mentor-section-heading">Priority inbox &amp; student conversations</h2>
+{% if mentees %}
+  <div class="mentee-stack" id="my-students">
+    {% for item in mentees %}
+    {% set stu = item.student %}
+    {% set assess = item.assessment %}
+    {% set analysis = item.analysis %}
+    <article class="mentee-card {% if item.priority_rank == 2 %}priority-urgent{% elif item.priority_rank == 1 %}priority-stalled{% endif %}">
+      <div class="card-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+            <h2 style="margin:0;">{{ stu.full_name }}</h2>
+            {% if item.priority_label == 'Open Doubt' %}
+              <span class="priority-badge urgent">Priority: Open Doubt ({{ item.open_doubts }})</span>
+            {% elif item.priority_label == 'Stalled' %}
+              <span class="priority-badge stalled">Priority: Stalled</span>
+            {% else %}
+              <span class="priority-badge ontrack">On Track</span>
+            {% endif %}
+          </div>
+          <p class="card-subtitle">
+            {{ stu.village_town }}{% if stu.district %} ({{ stu.district }}){% endif %} &bull; {{ stu.email }}
+            &bull; Lang: <strong>{{ stu.preferred_language or 'Regional' }}</strong>
+            &bull; {{ stu.device_access or 'Smartphone' }} ({{ stu.internet_tier or '2G/3G' }})
+          </p>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          {% if assess %}
+            <span class="pill-tag">Feasibility {{ assess.feasibility_score }}%</span>
+            <span class="pill-tag">{{ item.completed_tasks }}/{{ item.total_tasks }} Roadmap Tasks</span>
+            {% if assess.status == 'Assessment Complete' %}
+              <span class="status-badge status-complete">Assessment Complete</span>
+            {% elif assess.status == 'Assigned' %}
+              <span class="status-badge status-assigned">Assigned</span>
+            {% else %}
+              <span class="status-badge status-pending">Pending Mentor</span>
+            {% endif %}
+          {% else %}
+            <span class="status-badge status-pending">Awaiting Assessment</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="mentee-grid">
+        <!-- Left Column: Pathway, Feasibility, Skill Gaps, Student Doubts & Past Sessions -->
+        <div>
+          {% if assess %}
+            <div class="card-subtle" style="margin-bottom:16px;">
+              <div style="font-size:0.76rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-soft);">
+                Predicted Pathways (Aptitude {{ assess.aptitude_score }}% &bull; Feasibility {{ assess.feasibility_score }}%)
+              </div>
+              <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+                {% for p in assess.top3 %}
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.88rem;">
+                  <span><strong>#{{ loop.index }} {{ p.pathway }}</strong></span>
+                  <span class="tabular" style="font-weight:700; color:var(--forest);">{{ p.confidence }}%</span>
+                </div>
+                {% endfor %}
+              </div>
+              {% if assess.feasibility_note %}
+              <div style="margin-top:8px; font-size:0.8rem; color:var(--text-muted); border-top:1px solid var(--border); padding-top:6px;">
+                <strong>Constraint Note:</strong> {{ assess.feasibility_note }}
+              </div>
+              {% endif %}
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <div style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:var(--text-soft); margin-bottom:6px;">
+                Skill Profile &amp; Identified Skill Gaps
+              </div>
+              <div class="mini-skill-grid">
+                {% for sk in analysis.skills %}
+                <div class="mini-skill-box {% if sk.level == 'Needs Focus' %}is-gap{% endif %}">
+                  <span>{{ sk.label }}</span>
+                  <strong class="tabular">{{ sk.score }}/10</strong>
+                </div>
+                {% endfor %}
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+                <span style="font-size:0.8rem; color:var(--text-muted); align-self:center;">Priority Gaps:</span>
+                {% for gp in analysis.gaps %}
+                  <span class="pill-tag gap">{{ gp.label }} ({{ gp.score }}/10)</span>
+                {% endfor %}
+              </div>
+            </div>
+            {% if assess.open_response_1 or assess.open_response_2 %}
+            <details class="card-subtle reflection-review"><summary>Student reflections · {{ assess.analyzer_source or 'offline' }} review</summary>
+              {% if assess.open_response_1 %}<p><strong>Community problem:</strong> {{ assess.open_response_1 }}</p>{% endif %}
+              {% if assess.open_response_2 %}<p><strong>Skill to practice:</strong> {{ assess.open_response_2 }}</p>{% endif %}
+              <p>{{ assess.analyzer.open_ended_review if assess.analyzer else 'Please review these reflections in your check-in.' }}</p>
+              {% if assess.analyzer.open_ended_score %}<p><strong>Reflection clarity prompt:</strong> {{ assess.analyzer.open_ended_score }}/5 · Use as a conversation aid, not an aptitude score.</p>{% endif %}
+            </details>{% endif %}
+          {% else %}
+            <div class="empty-state" style="margin-bottom:16px;">
+              This student has not completed the skill assessment yet.
+            </div>
+          {% endif %}
+
+          <!-- Student Doubts & Blockers -->
+          <div style="margin-bottom:16px;">
+            <div style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:var(--text-soft); margin-bottom:8px;">
+              Student Doubts &amp; Blockers ({{ item.doubts|length }})
+            </div>
+            {% if item.doubts %}
+              <div class="doubt-thread-list">
+                {% for d in item.doubts %}
+                <div class="doubt-card {% if d.status == 'Open' %}is-open{% endif %}">
+                  <div class="doubt-card-top">
+                    <span class="pill-tag">{{ d.category }}</span>
+                    <span class="status-badge {% if d.status == 'Open' %}status-pending{% else %}status-complete{% endif %}">{{ d.status }}</span>
+                  </div>
+                  <p class="doubt-question">{{ d.doubt_text }}</p>
+                  <div class="doubt-meta">Posted {{ d.created_at }}</div>
+                  {% if d.mentor_reply %}
+                    <div class="doubt-reply-box">
+                      <strong>Your Reply ({{ d.replied_at }}):</strong>
+                      <div>{{ d.mentor_reply }}</div>
+                    </div>
+                  {% else %}
+                    <form method="POST" action="{{ url_for('mentor_reply_doubt', doubt_id=d.id) }}" class="doubt-reply-form" style="margin-top:8px;">{{ csrf_input }}
+                      <div style="display:flex; gap:8px;">
+                        <input
+                          type="text"
+                          name="mentor_reply"
+                          placeholder="Write practical guidance or offline workaround..."
+                          required
+                          style="flex:1;"
+                        />
+                        <button type="submit" class="btn btn-primary btn-sm">Reply &amp; Resolve</button>
+                      </div>
+                    </form>
+                  {% endif %}
+                </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="empty-state">No doubts or blockers posted by {{ stu.full_name }}.</div>
+            {% endif %}
+          </div>
+
+          <div>
+            <div style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:var(--text-soft); margin-bottom:8px;">
+              Recent Mentoring Logs ({{ item.sessions|length }})
+            </div>
+            {% if item.sessions %}
+              <div class="session-timeline">
+                {% for s in item.sessions %}
+                <div class="session-entry">
+                  <div class="session-entry-header">
+                    <span class="session-entry-title">{{ s.focus_area }}</span>
+                    <span class="session-date">{{ s.session_date }}</span>
+                  </div>
+                  <p class="session-notes">{{ s.session_notes }}</p>
+                  <div class="session-actions-box"><strong>Action Items:</strong><br />{{ s.action_items }}</div>
+                </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="empty-state">No mentoring sessions recorded yet for {{ stu.full_name }}.</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Right Column: Log New Mentoring Session Form -->
+        <div class="card-subtle">
+          <h3 style="font-size:1.05rem; margin-bottom:4px;">Log Mentoring Session &amp; Action Items</h3>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">
+            Record guidance notes and actionable next steps visible on {{ stu.full_name }}&rsquo;s dashboard.
+          </p>
+
+          <form method="POST" action="{{ url_for('mentor_log_session') }}">{{ csrf_input }}
+            <input type="hidden" name="student_id" value="{{ stu.id }}" />
+
+            <div class="form-grid" style="margin-bottom:12px;">
+              <div class="form-group">
+                <label for="session_date_{{ stu.id }}">Session Date</label>
+                <input
+                  type="date"
+                  id="session_date_{{ stu.id }}"
+                  name="session_date"
+                  value="{{ today_date }}"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="status_{{ stu.id }}">Update Status</label>
+                <select id="status_{{ stu.id }}" name="status">
+                  {% for st in mentor_statuses %}
+                  <option value="{{ st }}" {% if assess and assess.status == st %}selected{% endif %}>{{ st }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="focus_area_{{ stu.id }}">Session Focus Area *</label>
+              <input
+                type="text"
+                id="focus_area_{{ stu.id }}"
+                name="focus_area"
+                placeholder="e.g., Digital Portfolio Review &amp; Skill Gap Coaching"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="session_notes_{{ stu.id }}">Mentoring Notes *</label>
+              <textarea
+                id="session_notes_{{ stu.id }}"
+                name="session_notes"
+                placeholder="Summarize discussion, student progress, and skill gap advice..."
+                required
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="action_items_{{ stu.id }}">Action Items for Next Week *</label>
+              <textarea
+                id="action_items_{{ stu.id }}"
+                name="action_items"
+                placeholder="1. Complete DIKSHA module&#10;2. Practice 20 mins daily..."
+                required
+              ></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Session Notes</button>
+          </form>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <section class="card">
+    <div class="empty-state">
+      No students are currently assigned to your mentor account. An administrator can assign students to you from the Admin Control Panel.
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

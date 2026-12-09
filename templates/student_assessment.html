@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+
+{% block title %}Skill &amp; Aptitude Assessment — GramSetu Mentoring{% endblock %}
+
+{% block content %}
+<div class="assessment-shell">
+  <div class="page-header">
+    <div>
+      <span class="eyebrow">Community career assessment</span>
+      <h1>Student Skill &amp; Aptitude Assessment</h1>
+      <p class="page-lead">
+        Answer real-world questions about your interests, strengths, and learning access. Your answers create a practical career plan and a four-week starting roadmap.
+      </p>
+    </div>
+    <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline">Back to Dashboard</a>
+  </div>
+
+  <div class="preset-strip">
+    <span class="preset-strip-label">Quick Demo Scenarios:</span>
+    <button type="button" class="btn btn-outline btn-sm" onclick="applyPreset('agri')">Rural Agri-Tech</button>
+    <button type="button" class="btn btn-outline btn-sm" onclick="applyPreset('digital')">Semi-Urban Digital</button>
+    <button type="button" class="btn btn-outline btn-sm" onclick="applyPreset('vocational')">ITI Solar / Tech</button>
+  </div>
+
+  <form method="POST" action="{{ url_for('student_assessment') }}">{{ csrf_input }}
+    <div class="assessment-progress" aria-label="Assessment progress">
+      <div class="assessment-progress-track"><span id="assessment-progress-fill"></span></div>
+      <div class="assessment-step-labels"><span>Learning context</span><span>12 scenarios</span></div>
+      <small id="draft-status" class="field-hint" aria-live="polite">Your progress saves to this account as you go.</small>
+    </div>
+    <!-- Section 1: Resource Access & Background Context -->
+    <section class="assessment-section assessment-step" data-step="0">
+      <div class="section-title-bar">
+        <span class="section-num-badge">01</span>
+        <div>
+          <h2>Resource Access &amp; Learning Context</h2>
+          <p>Powers our Feasibility Constraint Engine, low-bandwidth roadmap hints, and regional mentor matching.</p>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="age">Your age (13–22) *</label>
+          <input type="number" id="age" name="age" min="13" max="22" value="{{ defaults.age or 17 }}" required>
+          <span class="field-hint">Questions are worded for your age group: {{ age_band }}.</span>
+        </div>
+        <div class="form-group">
+          <label for="village_town">Village / Town &amp; District *</label>
+          <input
+            type="text"
+            id="village_town"
+            name="village_town"
+            value="{{ defaults.village_town }}"
+            placeholder="e.g., Barabanki Block, UP"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="location_type">Community Location Type *</label>
+          <select id="location_type" name="location_type">
+            {% for loc in locations %}
+            <option value="{{ loc }}" {% if defaults.location_type == loc %}selected{% endif %}>{{ loc }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="education_level">Current Education Level *</label>
+          <select id="education_level" name="education_level">
+            {% for edu in education_levels %}
+            <option value="{{ edu }}" {% if defaults.education_level == edu %}selected{% endif %}>{{ edu }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="device_access">Primary Device Access *</label>
+          <select id="device_access" name="device_access">
+            {% for dev in device_options %}
+            <option value="{{ dev }}" {% if defaults.device_access == dev %}selected{% endif %}>{{ dev }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="internet_tier">Internet Connectivity Tier *</label>
+          <select id="internet_tier" name="internet_tier">
+            {% for tier in internet_tiers %}
+            <option value="{{ tier }}" {% if defaults.internet_tier == tier %}selected{% endif %}>{{ tier }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="language_comfort">Preferred Learning Language *</label>
+          <select id="language_comfort" name="language_comfort">
+            {% for lang in languages %}
+            <option value="{{ lang }}" {% if defaults.language_comfort == lang %}selected{% endif %}>{{ lang }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="study_hours">Weekly Self-Study Availability (1&ndash;40 hrs/week) *</label>
+          <input
+            type="number"
+            id="study_hours"
+            name="study_hours"
+            min="1"
+            max="40"
+            value="{{ defaults.study_hours }}"
+            required
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Sections 2, 3, 4: 12 Scenario-Based Questions -->
+    {% set section_meta = [
+      ("02", "Academic Interests & Analytical Foundation", "Real-world scenarios measuring quantitative reasoning and agricultural/environmental awareness."),
+      ("03", "Technical & Digital Exposure", "Practical scenarios evaluating digital tool comfort and hands-on electrical/hardware troubleshooting."),
+      ("04", "Communication & Community Leadership", "Situational questions measuring peer teaching clarity and local micro-enterprise initiative.")
+    ] %}
+
+    <div class="assessment-step" data-step="1">
+    {% for sec_num, sec_title, sec_desc in section_meta %}
+    <section class="assessment-section">
+      <div class="section-title-bar">
+        <span class="section-num-badge">{{ sec_num }}</span>
+        <div>
+          <h2>{{ sec_title }}</h2>
+          <p>{{ sec_desc }}</p>
+        </div>
+      </div>
+
+      <div class="scenario-grid">
+        {% for q in scenarios if q.section == sec_title %}
+        <div class="scenario-card">
+          <div class="scenario-q-header">
+            <span class="scenario-q-badge">{{ q.id|upper }}</span>
+            <p class="scenario-q-prompt" data-under="{{ q.age_prompts['Under 16'] }}" data-middle="{{ q.age_prompts['16–18'] }}" data-adult="{{ q.age_prompts['19+'] }}">{{ q.prompt }}</p>
+          </div>
+          <div class="scenario-options">
+            {% for opt in q.options %}
+            <label class="scenario-option">
+              <input
+                type="radio"
+                name="{{ q.id }}"
+                value="{{ opt.score }}"
+                {% if loop.index == 2 %}checked{% endif %}
+                required
+              />
+              <span>{{ opt.label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+    <div class="reflection-grid">
+      <label>What kind of problem in your community would you like to help solve?
+        <textarea name="open_response_1" rows="3" maxlength="500" minlength="15" placeholder="Leave blank, or write at least 15 characters (up to 500).">{{ open_response_1 }}</textarea>
+      </label>
+      <label>What is one skill you would like to practice over the next month?
+        <textarea name="open_response_2" rows="3" maxlength="500" minlength="15" placeholder="Leave blank, or write at least 15 characters (up to 500).">{{ open_response_2 }}</textarea>
+      </label>
+    </div>
+    </div>
+
+    <div class="assessment-submit-bar">
+      <div style="font-size:0.86rem; color:var(--text-muted);">
+        Your answers are used to prepare a strengths summary and a low-bandwidth four-week plan.
+      </div>
+      <div style="display:flex; gap:10px;">
+        <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline">Cancel</a>
+        <button type="button" id="assessment-back" class="btn btn-outline" onclick="moveAssessment(-1)">Back</button>
+        <button type="button" id="assessment-next" class="btn btn-primary btn-lg" onclick="moveAssessment(1)">Continue</button>
+        <button type="submit" id="assessment-submit" class="btn btn-primary btn-lg">Predict Pathways &amp; Build 4-Week Roadmap</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var PRESETS = {
+    agri: {
+      age: 17,
+      village_town: "Barabanki Block, UP",
+      location_type: "Rural",
+      education_level: "Class 11-12",
+      device_access: "Smartphone",
+      internet_tier: "2G/3G Intermittent",
+      language_comfort: "Regional Language",
+      study_hours: 14,
+      scenarios: { q1: 5, q2: 8, q3: 10, q4: 8, q5: 3, q6: 5, q7: 8, q8: 8, q9: 5, q10: 8, q11: 5, q12: 8 }
+    },
+    digital: {
+      age: 19,
+      village_town: "Satara Town, MH",
+      location_type: "Semi-Urban",
+      education_level: "Undergraduate / Graduate",
+      device_access: "Personal Laptop",
+      internet_tier: "Broadband / Wi-Fi",
+      language_comfort: "Bilingual",
+      study_hours: 20,
+      scenarios: { q1: 10, q2: 8, q3: 3, q4: 5, q5: 10, q6: 8, q7: 5, q8: 8, q9: 8, q10: 8, q11: 5, q12: 8 }
+    },
+    vocational: {
+      age: 18,
+      village_town: "Gobichettipalayam, TN",
+      location_type: "Rural",
+      education_level: "ITI / Diploma",
+      device_access: "Smartphone",
+      internet_tier: "Mobile 4G",
+      language_comfort: "Regional Language",
+      study_hours: 12,
+      scenarios: { q1: 5, q2: 8, q3: 5, q4: 8, q5: 3, q6: 5, q7: 10, q8: 8, q9: 5, q10: 5, q11: 5, q12: 5 }
+    }
+  };
+
+  var activeAssessmentStep = 0;
+  function showAssessmentStep() {
+    var steps = Array.from(document.querySelectorAll('.assessment-step'));
+    steps.forEach(function(step,index){step.hidden=index!==activeAssessmentStep;});
+    document.getElementById('assessment-back').style.display=activeAssessmentStep===0?'none':'inline-flex';
+    document.getElementById('assessment-next').style.display=activeAssessmentStep===steps.length-1?'none':'inline-flex';
+    document.getElementById('assessment-submit').style.display=activeAssessmentStep===steps.length-1?'inline-flex':'none';
+    document.getElementById('assessment-progress-fill').style.width=((activeAssessmentStep+1)/steps.length*100)+'%';
+    document.querySelectorAll('.assessment-step-labels span').forEach(function(label,index){label.classList.toggle('is-current',index===activeAssessmentStep);});
+  }
+  function adaptQuestionsToAge() {
+    var age=Number(document.getElementById('age').value||17);
+    var band=age<16?'under':(age<=18?'middle':'adult');
+    document.querySelectorAll('.scenario-q-prompt').forEach(function(prompt){prompt.textContent=prompt.dataset[band];});
+    var label=document.querySelector('.assessment-step-labels span:first-child');
+    if(label){label.textContent='Learning context · '+(age<16?'Under 16':(age<=18?'16–18':'19+'));}
+  }
+  document.getElementById('age').addEventListener('input',adaptQuestionsToAge);
+  adaptQuestionsToAge();
+  function moveAssessment(direction) {
+    var steps=Array.from(document.querySelectorAll('.assessment-step'));
+    if(direction>0){var fields=Array.from(steps[activeAssessmentStep].querySelectorAll('input,select,textarea')).filter(function(field){return field.required;});for(var i=0;i<fields.length;i++){if(!fields[i].checkValidity()){fields[i].reportValidity();fields[i].focus();return;}}}
+    activeAssessmentStep=Math.max(0,Math.min(steps.length-1,activeAssessmentStep+direction));
+    showAssessmentStep();
+    document.querySelector('.assessment-shell').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  showAssessmentStep();
+
+  function applyPreset(key) {
+    var data = PRESETS[key];
+    if (!data) return;
+    ["age", "village_town", "location_type", "education_level", "device_access", "internet_tier", "language_comfort", "study_hours"].forEach(function (field) {
+      var el = document.getElementById(field);
+      if (el && data[field] !== undefined) el.value = data[field];
+    });
+    if (data.scenarios) {
+      Object.keys(data.scenarios).forEach(function (qid) {
+        var val = String(data.scenarios[qid]);
+        var radios = document.querySelectorAll('input[name="' + qid + '"]');
+        radios.forEach(function (r) {
+          r.checked = (r.value === val);
+        });
+      });
+    }
+    scheduleDraftSave();
+  }
+  var savedDraft={{ draft|tojson }};
+  var assessmentForm=document.querySelector('.assessment-shell form');
+  Object.keys(savedDraft||{}).forEach(function(key){
+    var field=assessmentForm.elements.namedItem(key);if(!field)return;
+    if(field instanceof RadioNodeList){Array.from(field).forEach(function(r){r.checked=r.value===String(savedDraft[key]);});}
+    else if(document.activeElement!==field&&savedDraft[key]!==""){field.value=savedDraft[key];}
+  });
+  adaptQuestionsToAge();
+  var draftTimer;
+  function scheduleDraftSave(){clearTimeout(draftTimer);draftTimer=setTimeout(function(){var payload=new URLSearchParams(new FormData(assessmentForm));fetch("{{ url_for('student_save_assessment_draft') }}",{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','X-Requested-With':'fetch'},body:payload.toString(),credentials:'same-origin'}).then(function(response){if(!response.ok)throw new Error('draft');var notice=document.getElementById('draft-status');if(notice)notice.textContent='Draft saved to this account';}).catch(function(){var notice=document.getElementById('draft-status');if(notice)notice.textContent='Draft could not be saved just now';});},700);}
+  assessmentForm.addEventListener('input',scheduleDraftSave);assessmentForm.addEventListener('change',scheduleDraftSave);
+  assessmentForm.addEventListener('submit',function(){clearTimeout(draftTimer);});
+</script>
+{% endblock %}

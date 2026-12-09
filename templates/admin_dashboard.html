@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Control Panel — GramSetu Mentoring{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <span class="eyebrow terracotta">Coordinator &amp; Governance Portal</span>
+    <h1>Admin Control Panel</h1>
+    <p class="page-lead">
+      Monitor cohort metrics, pair unassigned rural &amp; semi-urban students with community mentors, and export SQLite assessment records.
+    </p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a href="{{ url_for('admin_export_csv') }}" class="btn btn-primary">
+      Export Assessments CSV
+    </a>
+    <a href="{{ url_for('admin_pathways') }}" class="btn btn-outline">Pathways &amp; Courses ({{ total_pathways }})</a>
+    <a href="{{ url_for('tickets') }}" class="btn btn-outline">Support Tickets ({{ open_tickets }} open)</a>
+  </div>
+</div>
+
+<!-- KPI Summary Cards -->
+<section class="kpi-grid" aria-label="Admin KPI Summary">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Students</div>
+    <div class="kpi-value">{{ metrics.total_students }}</div>
+    <div class="kpi-note">{{ metrics.unassigned_students }} awaiting mentor assignment</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Active Mentors</div>
+    <div class="kpi-value">{{ metrics.active_mentors }}</div>
+    <div class="kpi-note">{{ metrics.total_sessions }} mentoring sessions logged</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Rural Reach</div>
+    <div class="kpi-value">{{ metrics.rural_pct }}%</div>
+    <div class="kpi-note">Across {{ metrics.total_assessments }} total assessments</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Top Predicted Pathway</div>
+    <div class="kpi-value text-sm">{{ metrics.top_pathway }}</div>
+    <div class="kpi-note">Model accuracy: {{ model_accuracy }}%</div>
+  </div>
+</section>
+
+<section class="card diagnostics-card">
+  <span class="eyebrow">AI model diagnostics · Admin only</span><h2>Assessment model</h2>
+  <div class="diagnostic-grid"><p><strong>Model:</strong> Random Forest classifier</p><p><strong>Local holdout result:</strong> {{ model_accuracy }}% on synthetic development data</p><p><strong>Reference requested:</strong> 71.3% <b>[VERIFY against production validation]</b></p><p><strong>Inputs:</strong> {{ model_feature_count }} features</p><p><strong>Last trained:</strong> At application startup · synthetic development data</p></div>
+  <p class="field-hint">Development accuracy is not evidence of real-world career outcomes.</p>
+</section>
+
+<!-- Pathway Distribution + Active Mentors Overview -->
+<div class="two-col-grid">
+  <section class="card"><div class="card-header"><div><h2>Device access</h2><p class="card-subtitle">Student profile information, where provided.</p></div></div><ul class="plain-list">{% for item in metrics.device_breakdown %}<li>{{ item.label }} · {{ item.count }}</li>{% else %}<li>No profile data recorded.</li>{% endfor %}</ul></section>
+  <section class="card"><div class="card-header"><div><h2>Districts and hubs</h2><p class="card-subtitle">Student profile information, where provided.</p></div></div><ul class="plain-list">{% for item in metrics.district_breakdown %}<li>{{ item.label }} · {{ item.count }}</li>{% else %}<li>No district data recorded.</li>{% endfor %}</ul></section>
+</div>
+
+<div class="two-col-grid">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2>Top Predicted Pathways Breakdown</h2>
+        <p class="card-subtitle">Distribution of primary Random Forest pathway recommendations.</p>
+      </div>
+    </div>
+
+    {% if metrics.pathway_breakdown %}
+      <div class="skill-bar-list">
+        {% for row in metrics.pathway_breakdown %}
+        <div class="skill-bar-row">
+          <div class="skill-bar-meta">
+            <strong>{{ row.pathway }}</strong>
+            <span class="skill-bar-score">{{ row.count }} student(s) &bull; {{ row.pct }}%</span>
+          </div>
+          <div class="skill-track">
+            <div class="skill-fill" style="width: {{ row.pct }}%;"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">No assessments recorded yet.</div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2>Active Community Mentors</h2>
+        <p class="card-subtitle">Available mentors and current student caseloads.</p>
+      </div>
+    </div>
+
+    {% if mentors %}
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Mentor</th>
+              <th>Specialization &amp; Hub</th>
+              <th>Mentees</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in mentors %}
+            <tr>
+              <td>
+                <strong>{{ m.full_name }}</strong>
+                <div style="font-size:0.77rem; color:var(--text-soft);">{{ m.email }}</div>
+              </td>
+              <td>
+                <div>{{ m.specialization or 'General Mentoring' }}</div>
+                <div style="font-size:0.77rem; color:var(--text-soft);">
+                  {{ m.village_town }} &bull; Languages: {{ m.preferred_language or 'Regional' }}
+                </div>
+              </td>
+              <td class="tabular"><strong>{{ m.student_count }} / {{ m.max_students or 5 }}</strong></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">No mentor accounts registered yet.</div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card" id="mentor-applications"><div class="card-header"><div><span class="eyebrow">Community trust</span><h2>Mentor applications</h2><p class="card-subtitle">New mentors are not given accounts until an administrator approves them.</p></div></div>{% for item in mentor_applications if item.status == 'Pending' %}<article class="application-row"><h3>{{ item.full_name }} · {{ item.expertise }}</h3><p>{{ item.email }} · {{ item.preferred_languages }} · {{ item.availability }} · capacity {{ item.max_students }}</p><p><strong>Background:</strong> {{ item.background }}</p><p><strong>Motivation:</strong> {{ item.motivation }}</p><form method="post" action="{{ url_for('admin_review_mentor_application',application_id=item.id) }}" class="inline-assign-form">{{ csrf_input }}<input name="review_notes" placeholder="Optional review note" maxlength="500"><button class="btn btn-primary" name="action" value="approve">Approve</button><button class="btn btn-outline" name="action" value="reject">Reject</button></form></article>{% else %}<p>No pending mentor applications.</p>{% endfor %}</section>
+
+<!-- Student & Mentor Assignment Table -->
+<section class="card" id="roster" style="margin-bottom:24px;">
+  <div class="card-header">
+    <div>
+      <h2>Student Roster &amp; Smart Mentor Matching</h2>
+      <p class="card-subtitle">Unassigned students appear first with compatibility % and shared-language recommendations for 1-click pairing.</p>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Student &amp; Community</th>
+          <th>Predicted Pathway</th>
+          <th>Smart Mentor Match</th>
+          <th>Current Status</th>
+          <th>Assign Mentor &amp; Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in student_roster %}
+        {% set stu = row.user %}
+        {% set assess = row.assessment %}
+        {% set best = row.best_match %}
+        <tr>
+          <td>
+            <strong>{{ stu.full_name }}</strong>
+            <div style="font-size:0.78rem; color:var(--text-soft);">
+              {{ stu.village_town or 'Location pending' }} &bull; {{ stu.preferred_language or 'Regional' }} &bull; {{ stu.device_access or 'Smartphone' }}
+            </div>
+          </td>
+          <td>
+            {% if assess %}
+              <strong>{{ assess.top_pathway }}</strong>
+              <div style="font-size:0.78rem; color:var(--forest); font-weight:600;">
+                Aptitude {{ assess.aptitude_score }}% &bull; Feasibility {{ assess.feasibility_score }}%
+              </div>
+            {% else %}
+              <span style="color:var(--text-soft);">No assessment yet</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if best %}
+              <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center; margin-bottom:4px;">
+                <span class="match-pct-badge">{{ best.score }}% Match</span>
+                {% if best.shared_language %}
+                  <span class="pill-tag strength">Shared Language: {{ best.shared_language_label }}</span>
+                {% endif %}
+              </div>
+              <div style="font-size:0.77rem; color:var(--text-muted);">{{ best.mentor_name }} &mdash; {{ best.reason }}</div>
+              {% if not stu.assigned_mentor_id %}
+                <form method="POST" action="{{ url_for('admin_assign_mentor') }}" style="margin-top:6px;">{{ csrf_input }}
+                  <input type="hidden" name="student_id" value="{{ stu.id }}" />
+                  <input type="hidden" name="mentor_id" value="{{ best.mentor_id }}" />
+                  <input type="hidden" name="status" value="Assigned" />
+                  <button type="submit" class="btn btn-primary btn-sm">1-Click Pair: {{ best.mentor_name }}</button>
+                </form>
+              {% endif %}
+            {% else %}
+              &mdash;
+            {% endif %}
+          </td>
+          <td>
+            {% if assess %}
+              {% if assess.status == 'Assigned' %}
+                <span class="status-badge status-assigned">Assigned</span>
+              {% elif assess.status == 'Assessment Complete' %}
+                <span class="status-badge status-complete">Assessment Complete</span>
+              {% else %}
+                <span class="status-badge status-pending">Pending Mentor</span>
+              {% endif %}
+            {% elif stu.assigned_mentor_id %}
+              <span class="status-badge status-assigned">Assigned</span>
+            {% else %}
+              <span class="status-badge status-pending">Pending Mentor</span>
+            {% endif %}
+          </td>
+          <td>
+            <form method="POST" action="{{ url_for('admin_assign_mentor') }}" class="inline-assign-form">{{ csrf_input }}
+              <input type="hidden" name="student_id" value="{{ stu.id }}" />
+              <select name="mentor_id" aria-label="Assign mentor for {{ stu.full_name }}">
+                <option value="">-- Unassigned --</option>
+                {% for mm in row.mentor_matches %}
+                <option value="{{ mm.mentor_id }}" {% if stu.assigned_mentor_id == mm.mentor_id %}selected{% endif %}>
+                  {{ mm.mentor_name }} ({{ mm.score }}% match)
+                </option>
+                {% endfor %}
+              </select>
+              <select name="status" aria-label="Mentoring status for {{ stu.full_name }}">
+                {% for st in statuses %}
+                <option
+                  value="{{ st }}"
+                  {% if assess and assess.status == st %}selected{% elif not assess and stu.assigned_mentor_id and st == 'Assigned' %}selected{% endif %}
+                >{{ st }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-outline btn-sm">Update</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" style="text-align:center; color:var(--text-soft); padding:24px;">
+            No student accounts registered yet.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Full Assessment Records & Filtering -->
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2>Assessment Registry &amp; Export</h2>
+      <p class="card-subtitle">Filter all Random Forest skill assessment submissions stored in SQLite.</p>
+    </div>
+    <a href="{{ url_for('admin_export_csv') }}" class="btn btn-outline btn-sm">Download CSV</a>
+  </div>
+
+  <form method="GET" action="{{ url_for('admin_dashboard') }}" class="filter-toolbar">
+    <input
+      type="text"
+      name="search"
+      value="{{ filters.search }}"
+      placeholder="Search student or village..."
+    />
+    <select name="location">
+      <option value="All">All Locations</option>
+      {% for loc in locations %}
+      <option value="{{ loc }}" {% if filters.location == loc %}selected{% endif %}>{{ loc }}</option>
+      {% endfor %}
+    </select>
+    <select name="pathway">
+      <option value="All">All Pathways</option>
+      {% for p in pathways %}
+      <option value="{{ p }}" {% if filters.pathway == p %}selected{% endif %}>{{ p }}</option>
+      {% endfor %}
+    </select>
+    <select name="status">
+      <option value="All">All Statuses</option>
+      {% for st in statuses %}
+      <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+      {% endfor %}
+    </select>
+    <div style="display:flex; gap:6px;">
+      <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+      <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline btn-sm">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Student &amp; Location</th>
+          <th>Context</th>
+          <th>Scores (M/D/C/P/A/L)</th>
+          <th>Top Pathway</th>
+          <th>Mentor</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in assessments %}
+        <tr>
+          <td class="tabular">#{{ a.id }}</td>
+          <td>
+            <strong>{{ a.student_name }}</strong>
+            <div style="font-size:0.77rem; color:var(--text-soft);">
+              {{ a.village_town }} &bull; {{ a.location_type }}
+            </div>
+          </td>
+          <td>
+            <div>{{ a.education_level }}</div>
+            <div style="font-size:0.77rem; color:var(--text-soft);">{{ a.device_access }} &bull; {{ a.study_hours }}h/wk</div>
+          </td>
+          <td class="tabular" style="font-size:0.8rem;">
+            {{ a.math_score }} / {{ a.digital_score }} / {{ a.communication_score }} /
+            {{ a.practical_score }} / {{ a.agri_env_score }} / {{ a.leadership_score }}
+          </td>
+          <td>
+            <strong>{{ a.top_pathway }}</strong>
+            <div style="font-size:0.77rem; color:var(--forest); font-weight:600;">{{ a.confidence }}%</div>
+          </td>
+          <td>{{ a.assigned_mentor_name or 'Unassigned' }}</td>
+          <td>
+            {% if a.status == 'Assigned' %}
+              <span class="status-badge status-assigned">Assigned</span>
+            {% elif a.status == 'Assessment Complete' %}
+              <span class="status-badge status-complete">Assessment Complete</span>
+            {% else %}
+              <span class="status-badge status-pending">Pending Mentor</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="text-align:center; color:var(--text-soft); padding:24px;">
+            No assessment records match your current filter criteria.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

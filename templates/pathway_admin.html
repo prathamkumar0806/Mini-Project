@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Pathways & Courses — GramSetu{% endblock %}
+{% block content %}
+<section class="page-heading"><span class="eyebrow">Platform content</span><h1>Pathways &amp; Courses</h1><p>Edit plain-language pathway guidance and keep course details current. Confirm schedules, fees, and eligibility with each provider.</p><a class="text-link" href="{{ url_for('admin_dashboard') }}">← Back to platform overview</a></section>
+<div class="pathway-admin-list">{% for pathway in pathways %}
+  <section class="card pathway-admin-card"><form method="post" action="{{ url_for('admin_update_pathway',pathway_id=pathway.id) }}" class="stack-form">{{ csrf_input }}
+    <label>Pathway title<input name="title" value="{{ pathway.title }}" maxlength="500" required></label>
+    <label>Description<textarea name="description" rows="2" maxlength="1200" required>{{ pathway.description }}</textarea></label>
+    <label>Prerequisites<textarea name="prerequisites" rows="2" maxlength="1200" required>{{ pathway.prerequisites }}</textarea></label>
+    <label>Future scope<textarea name="future_scope" rows="2" maxlength="1200" required>{{ pathway.future_scope }}</textarea></label>
+    <label>Salary band<input name="salary_band" value="{{ pathway.salary_band }}" maxlength="500" required><small>Keep any salary estimate marked approximate and locally verified.</small></label>
+    <button class="btn btn-primary btn-sm" type="submit">Save pathway</button>
+  </form>
+  <div class="course-admin-list"><h3>Courses ({{ pathway.courses|length }})</h3>
+    {% for course in pathway.courses %}<form method="post" action="{{ url_for('admin_update_course',course_id=course.id) }}" class="course-edit-form">{{ csrf_input }}
+      <label>Course or training<input name="title" value="{{ course.title }}" maxlength="500" required></label><label>Provider<input name="provider" value="{{ course.provider }}" maxlength="500" required></label><label>Duration<input name="duration" value="{{ course.duration }}" maxlength="500" required></label><label>Cost band<input name="cost_band" value="{{ course.cost_band }}" maxlength="500" required></label><label>Offline/low-data notes<textarea name="offline_notes" rows="2" maxlength="500">{{ course.offline_notes }}</textarea></label><button class="btn btn-outline btn-sm" type="submit">Save course</button>
+    </form>{% endfor %}
+    <details class="add-course"><summary>Add course or apprenticeship option</summary><form method="post" action="{{ url_for('admin_add_course',pathway_id=pathway.id) }}" class="course-edit-form">{{ csrf_input }}
+      <label>Course or training<input name="title" maxlength="500" required></label><label>Provider<input name="provider" maxlength="500" required></label><label>Duration<input name="duration" maxlength="500" placeholder="Check provider schedule" required></label><label>Cost band<input name="cost_band" maxlength="500" required></label><label>Offline/low-data notes<textarea name="offline_notes" rows="2" maxlength="500"></textarea></label><button class="btn btn-primary btn-sm" type="submit">Add course</button>
+    </form></details>
+  </div></section>
+{% endfor %}</div>
+{% endblock %}

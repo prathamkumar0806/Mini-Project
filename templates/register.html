@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Student Registration — GramSetu{% endblock %}
+{% block content %}
+<div class="auth-layout"><div class="auth-image"><img src="{{ url_for('static',filename='images/hero_mentoring.webp') }}" alt="Students learning together outdoors with books and a laptop" width="1600" height="1067"><div><img src="{{ url_for('static',filename='images/logo-light.svg') }}" alt="GramSetu" width="180" height="48"><p>Start with your interests. Explore what comes next.</p></div></div><section class="card auth-card">
+  <a class="auth-logo" href="{{ url_for('landing') }}"><img src="{{ url_for('static',filename='images/logo.svg') }}" alt="GramSetu" width="172" height="44"></a>
+  <span class="eyebrow">Student registration</span><h1>Start with your next step</h1>
+  <p class="page-lead">Create a free student account to explore learning paths and community support.</p>
+  <div class="role-selector" aria-label="Choose your role"><a class="role-choice is-selected" href="{{ url_for('register') }}" aria-current="page"><span>01</span><strong>Student</strong><small>Create account</small></a><a class="role-choice" href="{{ url_for('login', role='mentor') }}"><span>02</span><strong>Mentor</strong><small>Staff sign in</small></a><a class="role-choice" href="{{ url_for('login', role='admin') }}"><span>03</span><strong>Admin</strong><small>Staff sign in</small></a></div>
+  <form method="post" action="{{ url_for('register') }}" class="stack-form">{{ csrf_input }}
+    <input type="hidden" name="role" value="Student">
+    <label>Full name<input name="full_name" value="{{ form_data.get('full_name','') }}" autocomplete="name" required maxlength="80"></label>
+    <label>Email address<input type="email" name="email" value="{{ form_data.get('email','') }}" autocomplete="email" required></label>
+    <label>Village, town, or district hub<input name="village_town" value="{{ form_data.get('village_town','') }}" required maxlength="100"></label>
+    <label>Create password<span class="password-field"><input type="password" name="password" minlength="6" autocomplete="new-password" required><button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false">Show</button></span></label>
+    <label>Confirm password<input type="password" name="confirm_password" minlength="6" autocomplete="new-password" required></label>
+    <button type="submit" class="btn btn-primary">Create student account</button>
+  </form>
+  <p class="auth-footnote">Already registered? <a href="{{ url_for('login') }}">Sign in</a>.</p>
+  <p class="staff-link">Mentor or Admin? <a href="{{ url_for('login') }}">Open staff sign-in</a></p>
+</section></div>
+{% endblock %}
+{% block scripts %}<script>document.querySelector('.password-toggle').addEventListener('click',function(){var input=this.previousElementSibling;var shown=input.type==='password';input.type=shown?'text':'password';this.textContent=shown?'Hide':'Show';this.setAttribute('aria-label',shown?'Hide password':'Show password');this.setAttribute('aria-pressed',String(shown));});</script>{% endblock %}

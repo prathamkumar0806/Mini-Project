@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" role="img" aria-labelledby="title">
+ <title id="title">GramSetu</title><g transform="translate(4 6)">
+  <rect x="2" y="2" width="64" height="64" rx="18" fill="#E8F7F3"/>
+  <path d="M12 51h44M17 48V30m34 18V30M17 31c8-10 26-10 34 0M21 48V39l13 8 13-8v9" fill="none" stroke="#123B56" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="34" cy="14" r="5" fill="#FFB547"/>
+  <path d="M34 48V28" fill="none" stroke="#087F8C" stroke-width="3" stroke-linecap="round"/>
+ </g><text x="82" y="39" fill="#123B56" font-family="Plus Jakarta Sans,Arial,sans-serif" font-size="31" font-weight="800" letter-spacing="-1.1">GramSetu</text><text x="84" y="59" fill="#63758A" font-family="DM Sans,Arial,sans-serif" font-size="11" font-weight="600" letter-spacing="1.05">YOUR BRIDGE TO WHAT'S NEXT</text></svg>
